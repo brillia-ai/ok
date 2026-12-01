@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0imcLBQF76cbABI9VlADmlEFhEp57Y9SHLcZ9IUWwuk='; style-src 'sha256-W/KqnpemwEZ8Dz4Uk2aU2iRNJhynqGF6qQFV4Nh6USg='; connect-src https://hxymkvdtewvmukuraans.supabase.co; img-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta name="api-base" content="https://hxymkvdtewvmukuraans.supabase.co/functions/v1/demo">
+<title>Confirmation de demande</title>
+<style>
+:root{--fond:#f3f4f1;--carte:#fff;--texte:#1c1f1d;--doux:#5b625d;--trait:#dde1dc;--vert:#1d5c3a;--vert-fonce:#164a2e;--alerte:#fff4d6;--alerte-trait:#e2c46c;--rouge:#9b2c22}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:16px}
+.bandeau{background:var(--alerte);border:1px solid var(--alerte-trait);border-radius:10px;padding:12px 14px;font-weight:600;font-size:15px}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:18px 16px;margin-top:14px}
+h1{font-size:1.25rem;margin:0 0 4px}
+h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--doux);margin:18px 0 6px}
+p{margin:6px 0}
+.ref{color:var(--doux);font-variant-numeric:tabular-nums}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--trait)}
+li:first-child{border-top:0}
+.qte{font-weight:700;min-width:5.5rem;font-variant-numeric:tabular-nums}
+.nr{display:inline-block;margin-top:2px;font-size:12px;color:var(--doux);border:1px solid var(--trait);border-radius:6px;padding:0 6px}
+.urgent{display:inline-block;background:var(--rouge);color:#fff;border-radius:6px;padding:1px 8px;font-weight:700;font-size:14px;margin-left:6px}
+button{display:block;width:100%;min-height:56px;margin-top:20px;border:0;border-radius:12px;background:var(--vert);color:#fff;font:inherit;font-size:1.15rem;font-weight:700;cursor:pointer}
+button:active{background:var(--vert-fonce)}
+button:disabled{opacity:.6;cursor:wait}
+button.secondaire{background:#fff;color:var(--vert);border:2px solid var(--vert)}
+.note{font-size:14px;color:var(--doux)}
+.centre{text-align:center}
+.picto{font-size:40px;line-height:1;margin:6px 0 10px}
+</style>
+</head>
+<body>
+<main>
+<p class="bandeau">DÉMONSTRATION — cette page remplace le message WhatsApp. En production, vous confirmerez en répondant « oui » sur WhatsApp.</p>
+
+<section class="carte centre" data-etat="chargement">
+<p>Chargement de votre demande…</p>
+</section>
+
+<section class="carte" data-etat="a_confirmer" hidden>
+<h1>Demande <span id="ref" class="ref"></span></h1>
+<h2>Chantier</h2>
+<p><strong id="chantier-nom"></strong><br><span id="chantier-code"></span><br><span id="chantier-adresse"></span></p>
+<div id="bloc-demandeur" hidden>
+<h2>Demandeur</h2>
+<p id="demandeur"></p>
+</div>
+<h2>Matériaux</h2>
+<ul id="lignes"></ul>
+<h2>Livraison souhaitée</h2>
+<p><span id="livraison"></span><span id="urgent" class="urgent" hidden>URGENT</span></p>
+<div id="bloc-consignes" hidden>
+<h2>Consignes</h2>
+<p id="consignes"></p>
+</div>
+<button id="confirmer" type="button">Je confirme</button>
+<p class="note">Une erreur ? Ne confirmez pas : rappelez le numéro de commande.</p>
+</section>
+
+<section class="carte centre" data-etat="transmise" hidden>
+<p class="picto" aria-hidden="true">✓</p>
+<h1>Demande transmise</h1>
+<p>Merci. La demande <strong id="ref-transmise"></strong> est transmise au bureau.</p>
+<p class="note">Démonstration : aucune commande n'est passée auprès d'un fournisseur.</p>
+</section>
+
+<section class="carte centre" data-etat="deja_confirmee" hidden>
+<h1>Déjà confirmée</h1>
+<p>Cette demande a déjà été confirmée et transmise au bureau. Rien n'a été renvoyé.</p>
+</section>
+
+<section class="carte centre" data-etat="expiree" hidden>
+<h1>Lien expiré</h1>
+<p>La demande n'a <strong>pas</strong> été transmise. Rappelez le numéro de commande.</p>
+</section>
+
+<section class="carte centre" data-etat="inconnue" hidden>
+<h1>Lien inconnu</h1>
+<p>Ce lien n'est pas valide. Vérifiez le message reçu ou rappelez le numéro de commande.</p>
+</section>
+
+<section class="carte centre" data-etat="erreur" hidden>
+<h1>Connexion impossible</h1>
+<p>Vérifiez votre réseau, puis réessayez. Votre demande n'a pas été modifiée.</p>
+<button id="reessayer" type="button" class="secondaire">Réessayer</button>
+</section>
+
+<section class="carte centre" data-etat="configuration" hidden>
+<h1>Page mal configurée</h1>
+<p>L'adresse du service est absente. Prévenez la personne qui vous a envoyé ce lien.</p>
+</section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var REGION = "eu-west-3";
+  var FORMAT_JETON = /^[A-Za-z0-9_-]{43}$/;
+  var envoiEnCours = false;
+
+  function el(id) { return document.getElementById(id); }
+
+  function montrer(etat) {
+    var sections = document.querySelectorAll("section[data-etat]");
+    for (var i = 0; i < sections.length; i++) {
+      sections[i].hidden = sections[i].getAttribute("data-etat") !== etat;
+    }
+  }
+
+  function texte(id, valeur) { el(id).textContent = valeur == null ? "" : String(valeur); }
+
+  function lireJeton() {
+    var j = new URLSearchParams(window.location.search).get("j");
+    if (j) return j;
+    var fragment = window.location.hash.replace(/^#/, "");
+    return new URLSearchParams(fragment).get("j") || fragment;
+  }
+
+  function baseApi() {
+    var meta = document.querySelector('meta[name="api-base"]');
+    var base = meta ? (meta.getAttribute("content") || "").trim() : "";
+    var valide = /^https:\/\/[^\s]+$/.test(base) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[^\s]*)?$/.test(base);
+    return valide && base.indexOf("__API_BASE__") < 0 ? base.replace(/\/+$/, "") : null;
+  }
+
+  function dateFr(date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) return String(date || "");
+    var d = new Date(date + "T00:00:00Z");
+    return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  }
+
+  function nombre(n) { return String(n).replace(".", ","); }
+
+  function remplir(d) {
+    texte("ref", d.reference);
+    var c = d.chantier || {};
+    texte("chantier-nom", c.nom);
+    texte("chantier-code", c.code ? "Code " + c.code : "");
+    texte("chantier-adresse", c.adresse);
+
+    var dem = d.demandeur || {};
+    el("bloc-demandeur").hidden = !dem.nom;
+    texte("demandeur", dem.nom ? dem.nom + (dem.societe ? " — " + dem.societe : "") : "");
+
+    var liste = el("lignes");
+    while (liste.firstChild) liste.removeChild(liste.firstChild);
+    var lignes = Array.isArray(d.lignes) ? d.lignes : [];
+    for (var i = 0; i < lignes.length; i++) {
+      var l = lignes[i] || {};
+      var li = document.createElement("li");
+      var qte = document.createElement("span");
+      qte.className = "qte";
+      qte.textContent = nombre(l.quantite) + " " + (l.unite || "");
+      var desc = document.createElement("span");
+      var lib = document.createElement("span");
+      lib.textContent = l.libelle || "";
+      desc.appendChild(lib);
+      if (l.non_reference) {
+        desc.appendChild(document.createElement("br"));
+        var nr = document.createElement("span");
+        nr.className = "nr";
+        nr.textContent = "non référencé — traité à la main";
+        desc.appendChild(nr);
+      }
+      li.appendChild(qte);
+      li.appendChild(desc);
+      liste.appendChild(li);
+    }
+
+    var liv = d.livraison || {};
+    var heure = "";
+    var hm = /^(\d{2}):(\d{2})$/.exec(String(liv.heure || ""));
+    if (hm) heure = " vers " + Number(hm[1]) + " h" + (hm[2] === "00" ? "" : " " + hm[2]);
+    texte("livraison", dateFr(liv.date) + heure);
+    el("urgent").hidden = !liv.urgent;
+
+    el("bloc-consignes").hidden = !d.consignes;
+    texte("consignes", d.consignes);
+
+    var bouton = el("confirmer");
+    bouton.disabled = false;
+    bouton.textContent = "Je confirme";
+  }
+
+  function afficher(d, reference) {
+    var etat = d && typeof d.etat === "string" ? d.etat : "erreur";
+    if (etat === "a_confirmer") remplir(d);
+    if (etat === "transmise") texte("ref-transmise", d.reference || reference || "");
+    if (["a_confirmer", "transmise", "deja_confirmee", "expiree", "inconnue"].indexOf(etat) < 0) etat = "erreur";
+    montrer(etat);
+  }
+
+  var base = baseApi();
+  var jeton = lireJeton();
+  if (!base) { montrer("configuration"); return; }
+  if (!FORMAT_JETON.test(jeton)) { montrer("inconnue"); return; }
+  var url = base + "/api/c/" + encodeURIComponent(jeton) + "?forceFunctionRegion=" + REGION;
+  var options = { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" };
+
+  function appeler(methode) {
+    return fetch(url, Object.assign({ method: methode }, options)).then(function (r) {
+      if (r.status !== 200) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  // Lecture seule : un GET ne confirme jamais rien.
+  function charger() {
+    montrer("chargement");
+    appeler("GET").then(function (d) { afficher(d); }, function () { montrer("erreur"); });
+  }
+
+  el("confirmer").addEventListener("click", function () {
+    if (envoiEnCours) return;
+    envoiEnCours = true;
+    var bouton = el("confirmer");
+    bouton.disabled = true;
+    bouton.textContent = "Envoi en cours…";
+    var reference = el("ref").textContent;
+    // POST sans corps : requête simple, pas de pré-vérification CORS nécessaire.
+    appeler("POST").then(function (d) {
+      envoiEnCours = false;
+      afficher(d, reference);
+    }, function () {
+      envoiEnCours = false;
+      montrer("erreur");
+    });
+  });
+
+  // « Réessayer » relit l'état (GET) : si le POST précédent était passé, la page affichera « déjà confirmée ».
+  el("reessayer").addEventListener("click", charger);
+
+  charger();
+})();
+</script>
+</body>
+</html>
